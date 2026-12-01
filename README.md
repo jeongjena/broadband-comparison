@@ -31,7 +31,7 @@ The system collects and standardises broadband plan data, tracks changes between
 - Genesis
 - Zeronet
 - Electric Kiwi (Fixed Broadband Only)
-- Wireless Nation (Wireless Broadband Only)
+- Wireless Nation (Fibre and Wireless Broadband)
 
 ## Tech Stack
 
@@ -102,9 +102,11 @@ Zeronet uses headless Chrome. Selenium Manager handles ChromeDriver automaticall
 `webdriver-manager` is not required. Internet access is needed for driver downloads.
 
 ### Run the Collection Pipeline
-Run from the repository root. The pipeline stores snapshots in
-`data/database.db` and generates `data/powerbi_export.xlsx`.
-Close the export workbook in Excel before running.
+Run from the repository root. On the first run, the pipeline automatically creates `data/database.db` and generates `data/powerbi_export.xlsx`.
+
+Subsequent runs reuse the database and store new collection snapshots. At least two successful collection runs are required for meaningful historical comparisons.
+
+Close the export workbook in Excel before running the pipeline.
 
 ```bash
 python src/main.py
@@ -219,24 +221,42 @@ The collection pipeline uses `DEFAULT_MAX_SNAPSHOTS` in
 
 ### Configure and Refresh Power BI
 
-The Power BI report reads its data from `data/powerbi_export.xlsx`. On a new
-machine, update the report so that it points to the local copy of this file:
+The Power BI report reads its data from `data/powerbi_export.xlsx`.
+When setting up the report on a new machine:
 
-1. Clone or download this repository and generate `data/powerbi_export.xlsx` by
-   running the collection pipeline or the existing-database export command.
-2. Open the Power BI report in Power BI Desktop.
-3. Select **Home > Transform data > Data source settings**.
-4. Select the existing Excel source, choose **Change Source**, and browse to
-   `<repository>/data/powerbi_export.xlsx`.
-5. Select **Close**, then choose **Home > Refresh**.
-6. Confirm that the report pages and the **Last updated** value display the
-   latest snapshot before saving or publishing the report.
+1. Run the collection pipeline to generate `data/powerbi_export.xlsx`.
+2. Open the supplied PBIX file in Power BI Desktop.
+3. Select **Home > Transform data** to open Power Query Editor.
+4. Select the existing `PowerBIFile` query.
+5. Open **Advanced Editor** and update the source using the following:
 
-Keep the workbook name and worksheet names unchanged because the Power Query
-queries depend on them. Close the workbook in Excel before regenerating or
-refreshing it. If the workbook is moved to SharePoint or OneDrive, replace the
-local file source in Power Query with the shared file source and verify a full
-refresh before publishing.
+   ```powerquery
+   let
+       Source = Excel.Workbook(
+           File.Contents("C:\Path\To\data\powerbi_export.xlsx"),
+           null,
+           true
+       )
+   in
+       Source
+   ```
+
+6. Replace the example file path with the actual location of
+   `powerbi_export.xlsx`.
+7. Select **Done**, followed by **Close & Apply**.
+8. Select **Home > Refresh**.
+9. Confirm that the report pages and the **Last updated** value
+   display the latest snapshot before saving the report.
+
+Update the existing `PowerBIFile` query rather than importing
+the workbook as a new data source, as this may create duplicate
+tables.
+
+Keep the workbook name and worksheet names unchanged because
+the Power Query queries depend on them. Close the workbook in
+Excel before regenerating or refreshing it.
+
+Refer to Section 6.1 of the Handover Guide for further instructions.
 
 ### Configure Email Alerts
 
